@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import posthog from "posthog-js";
 import { mapAreas, partnerKinds, partners, type PartnerKind } from "@/lib/data";
 
 const SIZES = [0, 6, 10, 20];
@@ -118,7 +119,21 @@ export default function PartnerMap() {
               {requested[sel.id] ? (
                 <p className="mt-auto rounded-2xl bg-[#eaf7ee] px-4 py-3 font-extrabold text-[#1e6b3a]">Request sent — the partner replies within 24h.</p>
               ) : (
-                <button type="button" className="btn btn-dark mt-auto self-start" onClick={() => setRequested((r) => ({ ...r, [sel.id]: true }))}>
+                <button
+                  type="button"
+                  className="btn btn-dark mt-auto self-start"
+                  onClick={() => {
+                    posthog.capture("partner_availability_requested", {
+                      partner_kind: sel.kind,
+                      partner_area: sel.area,
+                    });
+                    posthog.logger.info("partner availability requested", {
+                      partner_kind: sel.kind,
+                      partner_area: sel.area,
+                    });
+                    setRequested((requests) => ({ ...requests, [sel.id]: true }));
+                  }}
+                >
                   Request availability →
                 </button>
               )}

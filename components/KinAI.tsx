@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import posthog from "posthog-js";
 import { SparkIcon } from "./Icons";
 
 // Demo answers. In production, connect this to an AI API with the creator's brief as context.
@@ -20,9 +21,11 @@ export default function KinAI() {
   const [msgs, setMsgs] = useState<Msg[]>([{ me: false, text: "Hi! I’m Kin. I can help with your program, price, speakers and promotion. Pick a question or type your own." }]);
   const [draft, setDraft] = useState("");
 
-  const ask = (q: string) => {
+  const ask = (q: string, promptSource: "preset" | "custom") => {
     const found = QA.find(([k]) => k === q);
     const answer = found ? found[1] : "Good question! In the full version I answer anything about your event, using your brief, your venue and your tickets.";
+    posthog.capture("ai_assistance_requested", { prompt_source: promptSource });
+    posthog.logger.info("ai assistance requested", { prompt_source: promptSource });
     setMsgs((m) => [...m, { me: true, text: q }, { me: false, text: answer }]);
   };
 
@@ -49,7 +52,7 @@ export default function KinAI() {
       </div>
       <div className="flex flex-wrap gap-1.5 px-3 pt-2.5">
         {QA.map(([q]) => (
-          <button key={q} type="button" onClick={() => ask(q)} className="rounded-full bg-mist px-3 py-2 text-[13px] font-extrabold text-kin hover:bg-soft">
+          <button key={q} type="button" onClick={() => ask(q, "preset")} className="rounded-full bg-mist px-3 py-2 text-[13px] font-extrabold text-kin hover:bg-soft">
             {q}
           </button>
         ))}
@@ -59,7 +62,7 @@ export default function KinAI() {
         onSubmit={(e) => {
           e.preventDefault();
           if (draft.trim()) {
-            ask(draft.trim());
+            ask(draft.trim(), "custom");
             setDraft("");
           }
         }}

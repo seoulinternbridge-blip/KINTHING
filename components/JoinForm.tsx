@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import posthog from "posthog-js";
 import { insertRow } from "@/lib/supabase";
 
 const ROLES = [
@@ -37,6 +38,14 @@ export default function JoinForm({ variant = "join", dark = false }: Props) {
       } else {
         await insertRow("event_notifications", { email: email.trim(), event_id: "k-fashion" });
       }
+      const selectedRoles = Object.keys(roles).filter((role) => roles[role]);
+      posthog.capture(variant === "join" ? "pilot_signup_completed" : "event_notification_requested", variant === "join" ? {
+        selected_roles: selectedRoles,
+      } : undefined);
+      posthog.logger.info("lead form submitted", {
+        form_variant: variant,
+        selected_roles: variant === "join" ? selectedRoles : [],
+      });
       setSent(true);
     } catch (err) {
       console.error(err);

@@ -12,6 +12,7 @@ const moves = {
   "create-page.tsx": "app/create/page.tsx",
   "about-page.tsx": "app/about/page.tsx",
   "data.ts": "lib/data.ts",
+  "supabase.ts": "lib/supabase.ts",
 };
 for (const c of ["EarningsCalculator", "EventList", "FirstEvent", "Icons", "IdeaBox", "JoinForm", "KinAI", "PartnerMap", "Roles", "SiteFooter", "SiteHeader"]) {
   moves[`${c}.tsx`] = `components/${c}.tsx`;

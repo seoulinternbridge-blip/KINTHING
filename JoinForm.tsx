@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { insertRow } from "@/lib/supabase";
 
 const ROLES = [
   { id: "creator", label: "Kin Creator", text: "I organize events" },
@@ -18,16 +19,31 @@ export default function JoinForm({ variant = "join", dark = false }: Props) {
   const [roles, setRoles] = useState<Record<string, boolean>>({ creator: true });
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
   const toggle = (id: string) => {
     const next = { ...roles, [id]: !roles[id] };
     if (Object.values(next).some(Boolean)) setRoles(next);
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    // TODO: send { email, roles, variant } to the backend (e.g. a Supabase "waitlist" table).
-    setSent(true);
+    setSending(true);
+    setError("");
+    try {
+      if (variant === "join") {
+        await insertRow("signups", { email: email.trim(), roles: Object.keys(roles).filter((r) => roles[r]) });
+      } else {
+        await insertRow("event_notifications", { email: email.trim(), event_id: "k-fashion" });
+      }
+      setSent(true);
+    } catch (err) {
+      console.error(err);
+      setError("Something went wrong — please try again in a moment.");
+    } finally {
+      setSending(false);
+    }
   };
 
   if (sent) {
@@ -80,10 +96,15 @@ export default function JoinForm({ variant = "join", dark = false }: Props) {
           onChange={(e) => setEmail(e.target.value)}
           className="min-h-12 min-w-0 flex-1 rounded-full border-2 border-soft bg-white px-5 text-ink outline-none focus:border-kin"
         />
-        <button type="submit" className={`btn ${dark ? "bg-lilac text-ink hover:bg-white" : "btn-dark"}`}>
-          {variant === "join" ? "Join the pilot" : "Notify me"}
+        <button type="submit" disabled={sending} className={`btn disabled:opacity-60 ${dark ? "bg-lilac text-ink hover:bg-white" : "btn-dark"}`}>
+          {sending ? "Sending…" : variant === "join" ? "Join the pilot" : "Notify me"}
         </button>
       </div>
+      {error && (
+        <p role="alert" className={`text-sm font-bold ${dark ? "text-orchid" : "text-[#b42318]"}`}>
+          {error}
+        </p>
+      )}
     </form>
   );
 }

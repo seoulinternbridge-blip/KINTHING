@@ -46,6 +46,13 @@ Project **Kinthing** on Supabase. Edit content in Supabase → Table Editor; the
 - Reads: `lib/queries.ts` (falls back to `lib/data.ts` if Supabase is unreachable)
 - Form writes: `app/actions.ts` (server actions)
 
+## Analytics (PostHog)
+
+`instrumentation-client.ts` starts PostHog in the browser (page views, clicks, form submits).
+In Vercel → Settings → Environment Variables, add `NEXT_PUBLIC_POSTHOG_KEY` (Project API key, `phc_…`)
+and, for an EU project, `NEXT_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com`, then redeploy.
+Without the key, analytics stay off.
+
 ## Still to fill in
 
 - `[DATE]`, `[VENUE]`, `[PRICE]` for the first event, and Pro / Premium prices

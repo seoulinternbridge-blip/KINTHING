@@ -1,23 +1,11 @@
-// Connection to the KINTHING Supabase project.
-// The publishable key is meant to be public: Row Level Security in Supabase
-// only lets visitors read published events/partners and add sign-ups.
-// You can override both values with Vercel environment variables.
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://gnxqgonkgilkyjqxxzee.supabase.co";
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_lFBo0JCqKkV0vT4vrT_Cog_VFopsTd6";
+import { createClient } from "@supabase/supabase-js";
 
-/** Adds one row to a Supabase table through the REST API. Throws if it fails. */
-export async function insertRow(table: "signups" | "event_notifications", row: Record<string, unknown>) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
-    method: "POST",
-    headers: {
-      apikey: SUPABASE_KEY,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
-    body: JSON.stringify(row),
-  });
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`Supabase ${res.status}: ${detail}`);
-  }
-}
+// The publishable key is meant to be public: what it can do is limited by the
+// Row Level Security policies in Supabase (read events/partners, submit forms).
+// Override both values with environment variables in Vercel if they change.
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://gnxqgonkgilkyjqxxzee.supabase.co";
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_lFBo0JCqKkV0vT4vrT_Cog_VFopsTd6";
+
+export const supabase = createClient(url, key, {
+  auth: { persistSession: false },
+});

@@ -1,56 +1,44 @@
-import { firstEvent } from "@/lib/data";
-import JoinForm from "./JoinForm";
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
 
 function Marquee({ text }: { text: string }) {
-  const line = `${text} // `.repeat(4);
   return (
-    <div className="overflow-hidden py-4" aria-hidden>
-      <div className="marquee font-display text-[30px] whitespace-nowrap text-kin">
-        <span className="pr-4">{line}</span>
-        <span className="pr-4">{line}</span>
-      </div>
+    <div aria-hidden="true" className="overflow-hidden py-4.5">
+      <p className="marquee-track flex w-max font-display text-[30px] tracking-[0.02em] whitespace-nowrap text-kin">
+        <span className="pr-8">{text}</span>
+        <span className="pr-8">{text}</span>
+      </p>
     </div>
   );
 }
 
-export default function FirstEvent({ withForm = false }: { withForm?: boolean }) {
+/** Dark band presenting the first KINTHING event. `children` adds detail (used on /events). */
+export function FirstEvent({ children, compact = false }: { children?: ReactNode; compact?: boolean }) {
   return (
-    <section id="first" className="overflow-hidden bg-ink text-white">
-      <Marquee text="FIRST EVENT. DECEMBER 2026 // K-FASHION: BUILD YOUR BRAND" />
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-stretch gap-10 px-5 pb-10 pt-6 sm:px-8">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/photo-workshop.jpg" alt="Creators working together on a project" className="h-[420px] w-full min-w-0 flex-[1_1_320px] rounded-[28px] object-cover" />
-        <div className="flex min-w-0 flex-[999_1_520px] flex-col justify-center gap-4">
-          <h2 className="font-display text-4xl leading-tight sm:text-[44px]">
-            Dream of your own brand?
-            <br />
+    <section id="first" aria-label="First event" className="overflow-hidden bg-ink text-white">
+      <Marquee text="FIRST EVENT. DECEMBER 2026 // K-FASHION: BUILD YOUR BRAND // FIRST EVENT. DECEMBER 2026 // K-FASHION: BUILD YOUR BRAND //" />
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-10 px-4 pt-6 pb-12 md:px-8">
+        <div className={`relative w-full min-w-0 flex-[1_1_320px] overflow-hidden rounded-[28px] ${compact ? "h-[380px]" : "h-[460px]"}`}>
+          <Image src="/images/creators.jpg" alt="Creators working together on a project" fill sizes="(min-width: 1024px) 500px, 100vw" className="object-cover" />
+        </div>
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
+          <span className="self-start rounded-full bg-orchid px-3 py-1 text-xs font-extrabold tracking-[0.08em] text-ink">
+            {compact ? "DEC 2026 · SEOUL" : "WORKSHOP · TALKS"}
+          </span>
+          <h2 className="font-display text-4xl leading-[1.08] font-normal md:text-[44px]">
+            Dream of your own brand?<br />
             <span className="text-lilac">Build it with K-fashion pros.</span>
           </h2>
-          <p className="max-w-[560px] leading-relaxed text-soft">{firstEvent.description}</p>
-          <p className="text-sm font-bold">
-            {firstEvent.date} · {firstEvent.venue} · Speakers: {firstEvent.speakers}
+          <p className="max-w-[560px] text-base leading-relaxed text-lilac-soft">
+            {compact
+              ? "Our first KINTHING event: professionals from the K-fashion industry share how to create, position and launch a fashion brand — with talks and hands-on time. [DATE] · [VENUE], Seoul."
+              : "Professionals from the K-fashion industry share how to create, position and launch a fashion brand — with talks and hands-on time."}
           </p>
-          <div className="mt-2 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-            {firstEvent.program.map((p, i) => (
-              <div key={p.n} className={`flex flex-col gap-1.5 rounded-[22px] p-4 ${i === 0 ? "bg-mist text-ink" : i === 1 ? "bg-lilac text-ink" : "bg-kin text-white"}`}>
-                <span className={`font-display text-[26px] ${i === 0 ? "text-kin" : i === 2 ? "text-soft" : ""}`}>{p.n}</span>
-                <span className="font-extrabold">{p.title}</span>
-                <span className={`text-sm ${i === 2 ? "text-soft" : "text-muted"}`}>{p.text}</span>
-              </div>
-            ))}
-          </div>
-          {withForm ? (
-            <div className="mt-3 max-w-[520px]">
-              <JoinForm variant="notify" dark />
-            </div>
-          ) : (
-            <a href="/events#notify" className="btn mt-2 self-start bg-lilac text-ink hover:bg-white">
-              Get notified →
-            </a>
-          )}
+          {compact ? <Link href="/events#first" className="btn-lilac self-start">See the event →</Link> : children}
         </div>
       </div>
-      <Marquee text="IDEAS. PEOPLE. PLACES // FREE DURING THE PILOT" />
+      {!compact && <Marquee text="IDEAS. PEOPLE. PLACES // FREE DURING THE PILOT // IDEAS. PEOPLE. PLACES // FREE DURING THE PILOT //" />}
     </section>
   );
 }

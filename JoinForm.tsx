@@ -1,110 +1,88 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { insertRow } from "@/lib/supabase";
+import Image from "next/image";
+import { useState, useTransition, type FormEvent } from "react";
+import { joinPilot } from "@/app/actions";
 
 const ROLES = [
-  { id: "creator", label: "Kin Creator", text: "I organize events" },
-  { id: "member", label: "Kin Member", text: "I join activities" },
-  { id: "partner", label: "Kin Partner", text: "I host or provide" },
-];
+  { id: "creator", label: "Kin Creator", bg: "bg-lilac", msg: "Your idea (optional)" },
+  { id: "member", label: "Kin Member", bg: "bg-orchid", msg: "What would you like to join? (optional)" },
+  { id: "partner", label: "Kin Partner", bg: "bg-peri", msg: "Your venue or service (optional)" },
+] as const;
 
-type Props = {
-  /** "join" = pilot waitlist with roles; "notify" = first-event alert */
-  variant?: "join" | "notify";
-  dark?: boolean;
-};
+type RoleId = (typeof ROLES)[number]["id"];
 
-export default function JoinForm({ variant = "join", dark = false }: Props) {
-  const [roles, setRoles] = useState<Record<string, boolean>>({ creator: true });
-  const [email, setEmail] = useState("");
+export function JoinForm() {
+  const [role, setRole] = useState<RoleId>("creator");
   const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const current = ROLES.find((r) => r.id === role)!;
 
-  const toggle = (id: string) => {
-    const next = { ...roles, [id]: !roles[id] };
-    if (Object.values(next).some(Boolean)) setRoles(next);
-  };
-
-  const submit = async (e: FormEvent) => {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSending(true);
-    setError("");
-    try {
-      if (variant === "join") {
-        await insertRow("signups", { email: email.trim(), roles: Object.keys(roles).filter((r) => roles[r]) });
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    setError(null);
+    startTransition(async () => {
+      const res = await joinPilot(data); // saved in Supabase → table "signups"
+      if (res.ok) {
+        form.reset();
+        setSent(true);
       } else {
-        await insertRow("event_notifications", { email: email.trim(), event_id: "k-fashion" });
+        setError(res.error);
       }
-      setSent(true);
-    } catch (err) {
-      console.error(err);
-      setError("Something went wrong — please try again in a moment.");
-    } finally {
-      setSending(false);
-    }
-  };
+    });
+  }
 
   if (sent) {
     return (
-      <div className={`rounded-3xl p-6 ${dark ? "bg-white text-ink" : "bg-kin text-white"}`} role="status">
-        <p className="font-display text-2xl">{variant === "join" ? "You’re on the list!" : "We’ll let you know!"}</p>
-        <p className={`mt-1 ${dark ? "text-muted" : "text-soft"}`}>
-          {variant === "join" ? "We’ll contact you before the December pilot in Seoul." : "You’ll get the date, venue and tickets as soon as they open."}
-        </p>
+      <div className="flex flex-col items-start gap-3 rounded-[28px] bg-mist p-9" role="status">
+        <Image src="/images/logo-mark.png" alt="" width={56} height={56} />
+        <p className="font-display text-3xl">Thanks — you’re on the list!</p>
+        <p className="text-base text-muted">We’ll write to you as a {current.label} soon.</p>
+        <button type="button" onClick={() => setSent(false)} className="chip bg-lilac-soft text-ink">Send another</button>
       </div>
     );
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      {variant === "join" && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-extrabold">I want to be… (choose one or more)</legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {ROLES.map((r) => {
-              const on = !!roles[r.id];
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => toggle(r.id)}
-                  className={`flex min-h-[88px] flex-col gap-1 rounded-2xl border-2 p-3 text-left ${on ? "border-kin bg-kin text-white" : "border-soft bg-white text-ink"}`}
-                >
-                  <span className={`flex h-5 w-5 items-center justify-center rounded-md text-xs font-black ${on ? "bg-white text-kin" : "border-2 border-lilac"}`}>{on ? "✓" : ""}</span>
-                  <span className="font-extrabold">{r.label}</span>
-                  <span className={`text-xs ${on ? "text-soft" : "text-muted"}`}>{r.text}</span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <label htmlFor={`email-${variant}`} className="sr-only">
-          Email address
-        </label>
-        <input
-          id={`email-${variant}`}
-          type="email"
-          required
-          placeholder="Your email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="min-h-12 min-w-0 flex-1 rounded-full border-2 border-soft bg-white px-5 text-ink outline-none focus:border-kin"
-        />
-        <button type="submit" disabled={sending} className={`btn disabled:opacity-60 ${dark ? "bg-lilac text-ink hover:bg-white" : "btn-dark"}`}>
-          {sending ? "Sending…" : variant === "join" ? "Join the pilot" : "Notify me"}
-        </button>
+      <fieldset className="flex flex-col gap-2.5">
+        <legend className="mb-2.5 text-sm font-extrabold">I am a…</legend>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
+          {ROLES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              aria-pressed={role === r.id}
+              onClick={() => setRole(r.id)}
+              className={`min-h-14 cursor-pointer rounded-[18px] border-3 p-3.5 text-left font-display text-[17px] ${r.bg} ${role === r.id ? "border-ink" : "border-transparent"}`}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="jName" className="text-sm font-extrabold">Name</label>
+          <input id="jName" name="name" type="text" autoComplete="name" required className="field" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="jEmail" className="text-sm font-extrabold">Email</label>
+          <input id="jEmail" name="email" type="email" autoComplete="email" required className="field" />
+        </div>
       </div>
-      {error && (
-        <p role="alert" className={`text-sm font-bold ${dark ? "text-orchid" : "text-[#b42318]"}`}>
-          {error}
-        </p>
-      )}
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="jMsg" className="text-sm font-extrabold">{current.msg}</label>
+        <textarea id="jMsg" name="message" rows={3} className="field resize-y" />
+      </div>
+      <input type="hidden" name="role" value={role} />
+      {error && <p role="alert" className="text-sm font-bold text-[#B3261E]">{error}</p>}
+      <button type="submit" disabled={pending} className="btn-dark min-h-12.5 self-start px-6.5 text-[15px] disabled:opacity-60">
+        {pending ? "Sending…" : "Join the pilot →"}
+      </button>
     </form>
   );
 }

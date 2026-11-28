@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import posthog from "posthog-js";
 import { eventCategories, events, type EventCategory } from "@/lib/data";
 import { HeartIcon } from "./Icons";
 
@@ -33,7 +34,10 @@ export default function EventList({ title = true }: { title?: boolean }) {
       </div>
 
       <div className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4">
-        {shown.map((e) => (
+        {shown.map((e) => {
+          const isSaved = !!favs[e.id];
+
+          return (
           <article key={e.id} className="lift flex w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] bg-white">
             <div className="relative h-[170px]" style={{ background: e.color }}>
               {e.image && (
@@ -47,11 +51,17 @@ export default function EventList({ title = true }: { title?: boolean }) {
               <button
                 type="button"
                 aria-label={`Save ${e.title}`}
-                aria-pressed={!!favs[e.id]}
-                onClick={() => setFavs((f) => ({ ...f, [e.id]: !f[e.id] }))}
+                aria-pressed={isSaved}
+                onClick={() => {
+                  if (!isSaved) {
+                    posthog.capture("event_saved", { event_category: e.categoryLabel });
+                    posthog.logger.info("event saved", { event_category: e.categoryLabel });
+                  }
+                  setFavs((f) => ({ ...f, [e.id]: !f[e.id] }));
+                }} 
                 className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white"
               >
-                <HeartIcon filled={!!favs[e.id]} />
+                <HeartIcon filled={isSaved} />
               </button>
             </div>
             <div className="flex flex-1 flex-col gap-2 px-5 pb-6 pt-4">
@@ -67,7 +77,8 @@ export default function EventList({ title = true }: { title?: boolean }) {
               </div>
             </div>
           </article>
-        ))}
+          );
+        })}
         <Link href="/create" className="lift flex w-[260px] shrink-0 snap-start flex-col justify-between gap-4 rounded-[28px] bg-ink p-7 text-white">
           <span className="font-display text-[32px] leading-tight">Your idea next?</span>
           <span className="text-[15px] leading-relaxed text-soft">Create your event in minutes — free during the pilot.</span>
